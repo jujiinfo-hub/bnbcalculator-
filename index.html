@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcolatore Airbnb</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .subtitle {
+                font-size: 1em;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.6em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .card h3 {
+            color: #764ba2;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .collapsible-section {
+            margin: 15px 0;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .collapsible-header {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e0e0e0 100%);
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #333;
+            transition: background 0.3s ease;
+            user-select: none;
+        }
+
+        .collapsible-header:hover {
+            background: linear-gradient(135deg, #e0e0e0 0%, #d0d0d0 100%);
+        }
+
+        .collapsible-header.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .collapsible-icon {
+            font-size: 1.2em;
+            transition: transform 0.3s ease;
+        }
+
+        .collapsible-header.active .collapsible-icon {
+            transform: rotate(180deg);
+        }
+
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: #fafafa;
+        }
+
+        .collapsible-content.active {
+            max-height: 1000px;
+            padding: 20px;
+        }
+
+        .summary-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 20px;
+            background: #f8f9fa;
+            font-size: 0.95em;
+            color: #666;
+        }
+
+        .summary-value {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .input-group input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .input-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .input-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            border: 3px solid #667eea;
+        }
+
+        .input-group input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            border: 3px solid #667eea;
+        }
+
+        .input-group small {
+            display: block;
+            margin-top: 5px;
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .slider-value {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .quick-scenarios {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px dashed #e0e0e0;
+        }
+
+        .quick-scenarios p {
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        .quick-scenarios button {
+            margin: 5px;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .quick-scenarios button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .quick-scenarios button:active {
+            transform: scale(0.98);
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .result-box.highlight {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .result-box.profit {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .result-box.profit.negative {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .result-label {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .result-value {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .breakdown {
+            margin: 25px 0;
+        }
+
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .breakdown-item.total {
+            border-top: 3px solid #667eea;
+            border-bottom: 3px solid #667eea;
+            margin-top: 15px;
+            padding-top: 15px;
+            font-size: 1.1em;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .metric {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .metric-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .chart-card {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 1200px) {
+            .chart-card {
+                grid-column: span 1;
+            }
+        }
+
+        .chart-description {
+            text-align: center;
+            color: #666;
+            margin-top: 20px;
+            font-style: italic;
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        footer p {
+            margin: 10px 0;
+        }
+
+        .credits {
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Calcolatore Redditività Airbnb</h1>
+            <p class="subtitle">Analizza i tuoi guadagni e trova il punto di pareggio</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Sezione Input -->
+            <div class="card">
+                <h2>🎯 Simulatore Prezzo</h2>
+                
+                <div class="input-group">
+                    <label for="prezzoLordo">Prezzo Lordo per Notte (€)</label>
+                    <input type="number" id="prezzoLordo" value="74.32" step="0.01" min="0">
+                    <small>Il prezzo che vede il cliente su Booking</small>
+                </div>
+
+                <div class="input-group">
+                    <label for="nottiOccupate">Notti Occupate Previste</label>
+                    <input type="range" id="nottiOccupate" min="1" max="365" value="75" step="1">
+                    <div class="slider-value">
+                        <span id="nottiValue">75</span> notti/anno
+                    </div>
+                </div>
+
+                <div class="quick-scenarios">
+                    <p><strong>Scenari rapidi:</strong></p>
+                    <button onclick="setNotti(50)">50 notti</button>
+                    <button onclick="setNotti(75)">75 notti</button>
+                    <button onclick="setNotti(100)">100 notti</button>
+                    <button onclick="setNotti(125)">125 notti</button>
+                    <button onclick="setNotti(150)">150 notti</button>
+                </div>
+            </div>
+
+            <!-- Sezione Costi -->
+            <div class="card">
+                <h2>💰 Configurazione Costi</h2>
+                
+                <!-- Costi Fissi Annuali -->
+                <div class="collapsible-section">
+                    <div class="collapsible-header" onclick="toggleSection('fissi')">
+                        <span>📌 Costi Fissi Annuali</span>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Totale annuale:</span>
+                        <span class="summary-value" id="totaleFissi">€ 382,00</span>
+                    </div>
+                    <div class="collapsible-content" id="fissi">
+                        <div class="input-group">
+                            <label for="tassa">Tassa Annuale (€)</label>
+                            <input type="number" id="tassa" value="137" step="0.01" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="internet">Internet Annuale (€)</label>
+                            <input type="number" id="internet" value="95" step="0.01" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="gas">Gas Annuale (€)</label>
+                            <input type="number" id="gas" value="100" step="0.01" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="materialeVario">Materiale Vario Annuale (€)</label>
+                            <input type="number" id="materialeVario" value="50" step="0.01" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Costi Variabili -->
+                <div class="collapsible-section">
+                    <div class="collapsible-header" onclick="toggleSection('variabili')">
+                        <span>⚡ Costi Variabili per Notte</span>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Costo per notte:</span>
+                        <span class="summary-value" id="totaleVariabiliNotte">€ 2,40</span>
+                    </div>
+                    <div class="collapsible-content" id="variabili">
+                        <div class="input-group">
+                            <label for="acqua">Acqua per Notte (€)</label>
+                            <input type="number" id="acqua" value="0.20" step="0.01" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="kwhPerNotte">kWh per Notte</label>
+                            <input type="number" id="kwhPerNotte" value="5.12" step="0.01" min="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="costoKwh">Costo per kWh (€)</label>
+                            <input type="number" id="costoKwh" value="0.43" step="0.01" min="0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tasse e Commissioni -->
+                <div class="collapsible-section">
+                    <div class="collapsible-header" onclick="toggleSection('tasse')">
+                        <span>📊 Tasse e Commissioni (%)</span>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="summary-line">
+                        <span>Totale percentuali:</span>
+                        <span class="summary-value" id="totalePercentuali">~44%</span>
+                    </div>
+                    <div class="collapsible-content" id="tasse">
+                        <div class="input-group">
+                            <label for="commissioneBooking">Commissione Booking (%)</label>
+                            <input type="number" id="commissioneBooking" value="17.91" step="0.01" min="0" max="100">
+                        </div>
+                        <div class="input-group">
+                            <label for="ivaCommissione">IVA su Commissione (%)</label>
+                            <input type="number" id="ivaCommissione" value="22" step="0.01" min="0" max="100">
+                        </div>
+                        <div class="input-group">
+                            <label for="cedolareSecca">Cedolare Secca (%)</label>
+                            <input type="number" id="cedolareSecca" value="21" step="0.01" min="0" max="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risultati -->
+            <div class="card results-card">
+                <h2>📈 Risultati Analisi</h2>
+                
+                <div class="result-box highlight">
+                    <div class="result-label">Incasso Lordo Annuale</div>
+                    <div class="result-value" id="incassoLordo">€ 0.00</div>
+                </div>
+
+                <!-- Dettaglio Costi Collapsibile -->
+                <div class="collapsible-section" style="margin: 20px 0; border: none;">
+                    <div class="collapsible-header" onclick="toggleSection('dettaglioCosti')" style="background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); color: white; border-radius: 12px;">
+                        <span>📋 Dettaglio Costi</span>
+                        <span class="collapsible-icon">▼</span>
+                    </div>
+                    <div class="summary-line" style="background: transparent; padding: 12px 0; border-bottom: 1px solid #e0e0e0;">
+                        <span>Totale costi:</span>
+                        <span class="summary-value" style="color: #eb3349;" id="totCostiSummary">€ 0.00</span>
+                    </div>
+                    <div class="collapsible-content" id="dettaglioCosti" style="background: white; padding: 0;">
+                        <div class="breakdown" style="margin: 0;">
+                            <div class="breakdown-item">
+                                <span>Commissioni Booking:</span>
+                                <span id="totCommissioni">€ 0.00</span>
+                            </div>
+                            <div class="breakdown-item">
+                                <span>IVA su Commissioni:</span>
+                                <span id="totIva">€ 0.00</span>
+                            </div>
+                            <div class="breakdown-item">
+                                <span>Cedolare Secca (21%):</span>
+                                <span id="totCedolare">€ 0.00</span>
+                            </div>
+                            <div class="breakdown-item">
+                                <span>Costi Fissi Annuali:</span>
+                                <span id="totFissi">€ 0.00</span>
+                            </div>
+                            <div class="breakdown-item">
+                                <span>Costi Variabili:</span>
+                                <span id="totVariabili">€ 0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-box profit">
+                    <div class="result-label">💎 Guadagno Netto Annuale</div>
+                    <div class="result-value" id="guadagnoNetto">€ 0.00</div>
+                </div>
+
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-label">Guadagno per Notte</div>
+                        <div class="metric-value" id="guadagnoPerNotte">€ 0.00</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Break-Even</div>
+                        <div class="metric-value" id="breakEven">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Margine</div>
+                        <div class="metric-value" id="margine">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafico -->
+            <div class="card chart-card">
+                <h2>📊 Analisi Break-Even</h2>
+                <canvas id="breakEvenChart"></canvas>
+                <p class="chart-description">
+                    Il grafico mostra come variano i guadagni in base alle notti occupate. 
+                    Il punto di break-even è dove la linea incrocia lo zero.
+                </p>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 <strong>Suggerimento:</strong> Modifica il prezzo lordo e le notti occupate per vedere come cambiano i tuoi guadagni in tempo reale!</p>
+            <p class="credits">Calcolatore Airbnb - Creato con ❤️</p>
+        </footer>
+    </div>
+
+    <script>
+        // Variabili globali
+        let chart = null;
+
+        // Funzione per formattare i numeri in euro
+        function formatEuro(value) {
+            return '€ ' + value.toFixed(2).replace('.', ',');
+        }
+
+        // Funzione per impostare le notti dal pulsante rapido
+        function setNotti(notti) {
+            document.getElementById('nottiOccupate').value = notti;
+            document.getElementById('nottiValue').textContent = notti;
+            calcola();
+        }
+
+        // Funzione per aprire/chiudere le sezioni collapsibili
+        function toggleSection(sectionId) {
+            const content = document.getElementById(sectionId);
+            const header = content.previousElementSibling.previousElementSibling;
+            
+            // Toggle active class
+            if (content.classList.contains('active')) {
+                content.classList.remove('active');
+                header.classList.remove('active');
+            } else {
+                content.classList.add('active');
+                header.classList.add('active');
+            }
+        }
+
+        // Aggiorna i riassunti delle sezioni collapsibili
+        function aggiornaSummary() {
+            // Totale Fissi
+            const tassa = parseFloat(document.getElementById('tassa').value) || 0;
+            const internet = parseFloat(document.getElementById('internet').value) || 0;
+            const gas = parseFloat(document.getElementById('gas').value) || 0;
+            const materialeVario = parseFloat(document.getElementById('materialeVario').value) || 0;
+            const totaleFissi = tassa + internet + gas + materialeVario;
+            document.getElementById('totaleFissi').textContent = formatEuro(totaleFissi);
+
+            // Totale Variabili per Notte
+            const acquaPerNotte = parseFloat(document.getElementById('acqua').value) || 0;
+            const kwhPerNotte = parseFloat(document.getElementById('kwhPerNotte').value) || 0;
+            const costoKwh = parseFloat(document.getElementById('costoKwh').value) || 0;
+            const elettricitaPerNotte = kwhPerNotte * costoKwh;
+            const totaleVarNotte = acquaPerNotte + elettricitaPerNotte;
+            document.getElementById('totaleVariabiliNotte').textContent = formatEuro(totaleVarNotte);
+
+            // Totale Percentuali (approssimativo)
+            const commissioneBooking = parseFloat(document.getElementById('commissioneBooking').value) || 0;
+            const ivaCommissione = parseFloat(document.getElementById('ivaCommissione').value) || 0;
+            const cedolareSecca = parseFloat(document.getElementById('cedolareSecca').value) || 0;
+            const totalePerc = commissioneBooking + (commissioneBooking * ivaCommissione / 100) + cedolareSecca;
+            document.getElementById('totalePercentuali').textContent = '~' + totalePerc.toFixed(0) + '%';
+        }
+
+        // Funzione principale di calcolo
+        function calcola() {
+            // Aggiorna i summary
+            aggiornaSummary();
+
+            // Leggi tutti i valori di input
+            const prezzoLordo = parseFloat(document.getElementById('prezzoLordo').value) || 0;
+            const nottiOccupate = parseInt(document.getElementById('nottiOccupate').value) || 0;
+            
+            // Costi fissi annuali
+            const tassa = parseFloat(document.getElementById('tassa').value) || 0;
+            const internet = parseFloat(document.getElementById('internet').value) || 0;
+            const gas = parseFloat(document.getElementById('gas').value) || 0;
+            const materialeVario = parseFloat(document.getElementById('materialeVario').value) || 0;
+            
+            // Costi variabili
+            const acquaPerNotte = parseFloat(document.getElementById('acqua').value) || 0;
+            const kwhPerNotte = parseFloat(document.getElementById('kwhPerNotte').value) || 0;
+            const costoKwh = parseFloat(document.getElementById('costoKwh').value) || 0;
+            
+            // Percentuali
+            const commissioneBooking = parseFloat(document.getElementById('commissioneBooking').value) || 0;
+            const ivaCommissione = parseFloat(document.getElementById('ivaCommissione').value) || 0;
+            const cedolareSecca = parseFloat(document.getElementById('cedolareSecca').value) || 0;
+            
+            // Calcoli
+            const incassoLordo = prezzoLordo * nottiOccupate;
+            
+            const commissioni = incassoLordo * (commissioneBooking / 100);
+            const iva = commissioni * (ivaCommissione / 100);
+            const cedolare = incassoLordo * (cedolareSecca / 100);
+            
+            const totFissi = tassa + internet + gas + materialeVario;
+            const elettricitaPerNotte = kwhPerNotte * costoKwh;
+            const totVariabili = (acquaPerNotte + elettricitaPerNotte) * nottiOccupate;
+            
+            const totCosti = commissioni + iva + cedolare + totFissi + totVariabili;
+            const guadagnoNetto = incassoLordo - totCosti;
+            const guadagnoPerNotte = nottiOccupate > 0 ? guadagnoNetto / nottiOccupate : 0;
+            const margine = incassoLordo > 0 ? (guadagnoNetto / incassoLordo * 100) : 0;
+            
+            // Calcolo break-even
+            const breakEven = calcolaBreakEven(
+                prezzoLordo,
+                commissioneBooking,
+                ivaCommissione,
+                cedolareSecca,
+                totFissi,
+                acquaPerNotte,
+                elettricitaPerNotte
+            );
+            
+            // Aggiorna i risultati
+            document.getElementById('incassoLordo').textContent = formatEuro(incassoLordo);
+            document.getElementById('totCommissioni').textContent = formatEuro(commissioni);
+            document.getElementById('totIva').textContent = formatEuro(iva);
+            document.getElementById('totCedolare').textContent = formatEuro(cedolare);
+            document.getElementById('totFissi').textContent = formatEuro(totFissi);
+            document.getElementById('totVariabili').textContent = formatEuro(totVariabili);
+            document.getElementById('guadagnoNetto').textContent = formatEuro(guadagnoNetto);
+            document.getElementById('guadagnoPerNotte').textContent = formatEuro(guadagnoPerNotte);
+            document.getElementById('breakEven').textContent = breakEven > 0 ? Math.ceil(breakEven) + ' notti' : 'N/A';
+            document.getElementById('margine').textContent = margine.toFixed(1) + '%';
+            document.getElementById('totCostiSummary').textContent = formatEuro(totCosti);
+            
+            // Cambia colore del box guadagno in base al segno
+            const profitBox = document.querySelector('.result-box.profit');
+            if (guadagnoNetto < 0) {
+                profitBox.classList.add('negative');
+            } else {
+                profitBox.classList.remove('negative');
+            }
+            
+            // Aggiorna il grafico
+            aggiornaGrafico(
+                prezzoLordo,
+                commissioneBooking,
+                ivaCommissione,
+                cedolareSecca,
+                totFissi,
+                acquaPerNotte,
+                elettricitaPerNotte,
+                nottiOccupate
+            );
+        }
+
+        // Calcola il punto di break-even
+        function calcolaBreakEven(prezzoLordo, commBooking, iva, cedolare, costiF, acqua, elettricita) {
+            // Costo variabile per notte
+            const costoVarPerNotte = acqua + elettricita;
+            
+            // Ricavo netto per notte (dopo commissioni e tasse percentuali)
+            const commissionePerc = commBooking / 100;
+            const ivaPerc = iva / 100;
+            const cedolarePerc = cedolare / 100;
+            
+            const commissione = prezzoLordo * commissionePerc;
+            const ivaCommissione = commissione * ivaPerc;
+            const cedolareImporto = prezzoLordo * cedolarePerc;
+            
+            const ricavoNettoPerNotte = prezzoLordo - commissione - ivaCommissione - cedolareImporto - costoVarPerNotte;
+            
+            // Break-even: costiF / ricavoNettoPerNotte
+            if (ricavoNettoPerNotte <= 0) {
+                return -1; // Impossibile raggiungere il break-even
+            }
+            
+            return costiF / ricavoNettoPerNotte;
+        }
+
+        // Aggiorna il grafico
+        function aggiornaGrafico(prezzoLordo, commBooking, iva, cedolare, costiF, acqua, elettricita, nottiAttuali) {
+            const labels = [];
+            const guadagni = [];
+            const costiTotali = [];
+            const ricavi = [];
+            
+            // Genera dati per il grafico (da 0 a 200 notti)
+            for (let notti = 0; notti <= 200; notti += 5) {
+                labels.push(notti);
+                
+                const incasso = prezzoLordo * notti;
+                const comm = incasso * (commBooking / 100);
+                const ivaComm = comm * (iva / 100);
+                const ced = incasso * (cedolare / 100);
+                const variabili = (acqua + elettricita) * notti;
+                const totCosti = comm + ivaComm + ced + costiF + variabili;
+                const guadagno = incasso - totCosti;
+                
+                ricavi.push(incasso);
+                costiTotali.push(totCosti);
+                guadagni.push(guadagno);
+            }
+            
+            // Distruggi il grafico precedente se esiste
+            if (chart) {
+                chart.destroy();
+            }
+            
+            // Crea il nuovo grafico
+            const ctx = document.getElementById('breakEvenChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Guadagno Netto',
+                            data: guadagni,
+                            borderColor: '#38ef7d',
+                            backgroundColor: 'rgba(56, 239, 125, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Ricavi Lordi',
+                            data: ricavi,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Costi Totali',
+                            data: costiTotali,
+                            borderColor: '#eb3349',
+                            backgroundColor: 'rgba(235, 51, 73, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 14
+                            },
+                            bodyFont: {
+                                size: 13
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += formatEuro(context.parsed.y);
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '€ ' + value.toLocaleString('it-IT');
+                                },
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            title: {
+                                display: true,
+                                text: 'Notti Occupate',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            ticks: {
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Aggiorna il valore dello slider
+            const nottiSlider = document.getElementById('nottiOccupate');
+            const nottiValue = document.getElementById('nottiValue');
+            
+            nottiSlider.addEventListener('input', function() {
+                nottiValue.textContent = this.value;
+                calcola();
+            });
+            
+            // Aggiungi event listeners a tutti gli input
+            const inputs = document.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('input', calcola);
+                input.addEventListener('change', calcola);
+            });
+            
+            // Calcolo iniziale - IMPORTANTE!
+            setTimeout(function() {
+                calcola();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
